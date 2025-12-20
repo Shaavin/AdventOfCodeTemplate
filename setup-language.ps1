@@ -170,14 +170,20 @@ edition = "2021"
 name = "advent-of-code"
 path = "src/main.rs"
 
+[lib]
+name = "advent_of_code_$Year"
+path = "src/lib.rs"
+
 [dependencies]
 
+"@
+            "src/lib.rs" = @"
+pub mod days;
 "@
             "src/main.rs" = @"
 use std::fs;
 use std::env;
-
-mod days;
+use advent_of_code_$Year::days;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -229,39 +235,37 @@ pub fn solve_part2(input: &str) -> String {
     // TODO: Implement Part 2 solution
     "0".to_string()
 }
+"@
+            "tests/day01_test.rs" = @"
+use advent_of_code_$Year::days::day01;
+use std::fs;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::fs;
+#[test]
+#[ignore]
+fn test_part1_example() {
+    let input = fs::read_to_string("../Inputs/Day01/example.txt")
+        .expect("Failed to read example file");
+    let expected = fs::read_to_string("test_data/Day01/part1.example.expected.txt")
+        .expect("Failed to read expected file")
+        .trim()
+        .to_string();
+    assert_eq!(day01::solve_part1(&input), expected);
+}
 
-    #[test]
-    #[ignore]
-    fn test_part1_example() {
-        let input = fs::read_to_string("../../Inputs/Day1/example.txt")
-            .expect("Failed to read example file");
-        let expected = fs::read_to_string("tests/test_data/Day01/part1.example.expected.txt")
-            .expect("Failed to read expected file")
-            .trim()
-            .to_string();
-        assert_eq!(solve_part1(&input), expected);
-    }
-
-    #[test]
-    #[ignore]
-    fn test_part2_example() {
-        let input = fs::read_to_string("../../Inputs/Day1/example.txt")
-            .expect("Failed to read example file");
-        let expected = fs::read_to_string("tests/test_data/Day01/part2.example.expected.txt")
-            .expect("Failed to read expected file")
-            .trim()
-            .to_string();
-        assert_eq!(solve_part2(&input), expected);
-    }
+#[test]
+#[ignore]
+fn test_part2_example() {
+    let input = fs::read_to_string("../Inputs/Day01/example.txt")
+        .expect("Failed to read example file");
+    let expected = fs::read_to_string("test_data/Day01/part2.example.expected.txt")
+        .expect("Failed to read expected file")
+        .trim()
+        .to_string();
+    assert_eq!(day01::solve_part2(&input), expected);
 }
 "@
         }
-        DirectoryStructure = @("src/days", "tests/test_data/Day01")
+        DirectoryStructure = @("src/days", "tests", "tests/test_data/Day01")
     }
     
     javascript = @{
@@ -384,7 +388,7 @@ node_modules/
 *.log
 "@
         }
-        DirectoryStructure = @("src/days", "tests/test_data/Day01")
+        DirectoryStructure = @("src/days", "tests", "tests/test_data/Day01")
     }
     
     typescript = @{
@@ -543,7 +547,7 @@ dist/
 *.js.map
 "@
         }
-        DirectoryStructure = @("src/days", "tests/test_data/Day01")
+        DirectoryStructure = @("src/days", "tests", "tests/test_data/Day01")
     }
     
     python = @{
@@ -659,7 +663,7 @@ venv/
 .pytest_cache/
 "@
         }
-        DirectoryStructure = @("src/days", "tests/test_data/Day01")
+        DirectoryStructure = @("src/days", "tests", "tests/test_data/Day01")
     }
     
     c = @{
@@ -801,6 +805,124 @@ char* solve_part2_day01(const char* input);
 
 #endif
 "@
+            "tests/day01_test.c" = @"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../src/days/day01.h"
+
+char* read_file(const char* path) {
+    FILE* file = fopen(path, "r");
+    if (!file) return NULL;
+    
+    fseek(file, 0, SEEK_END);
+    long length = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    
+    char* buffer = malloc(length + 1);
+    if (!buffer) {
+        fclose(file);
+        return NULL;
+    }
+    
+    fread(buffer, 1, length, file);
+    buffer[length] = '\0';
+    fclose(file);
+    return buffer;
+}
+
+void trim_string(char* str) {
+    char* end = str + strlen(str) - 1;
+    while (end > str && (*end == '\n' || *end == '\r' || *end == ' ')) {
+        *end = '\0';
+        end--;
+    }
+}
+
+int test_part1_example() {
+    char* input = read_file("../Inputs/Day01/example.txt");
+    if (!input) {
+        printf("SKIP: test_part1_example - input file not found\n");
+        return 0;
+    }
+    
+    char* expected = read_file("test_data/Day01/part1.example.expected.txt");
+    if (!expected) {
+        printf("SKIP: test_part1_example - expected file not found\n");
+        free(input);
+        return 0;
+    }
+    
+    trim_string(input);
+    trim_string(expected);
+    
+    char* result = solve_part1_day01(input);
+    int passed = (result && strcmp(result, expected) == 0);
+    
+    if (!passed) {
+        printf("FAIL: test_part1_example\n");
+        printf("  Expected: %s\n", expected);
+        printf("  Got:      %s\n", result ? result : "(null)");
+    } else {
+        printf("PASS: test_part1_example\n");
+    }
+    
+    free(input);
+    free(expected);
+    if (result) free(result);
+    return passed ? 1 : 0;
+}
+
+int test_part2_example() {
+    char* input = read_file("../Inputs/Day01/example.txt");
+    if (!input) {
+        printf("SKIP: test_part2_example - input file not found\n");
+        return 0;
+    }
+    
+    char* expected = read_file("test_data/Day01/part2.example.expected.txt");
+    if (!expected) {
+        printf("SKIP: test_part2_example - expected file not found\n");
+        free(input);
+        return 0;
+    }
+    
+    trim_string(input);
+    trim_string(expected);
+    
+    char* result = solve_part2_day01(input);
+    int passed = (result && strcmp(result, expected) == 0);
+    
+    if (!passed) {
+        printf("FAIL: test_part2_example\n");
+        printf("  Expected: %s\n", expected);
+        printf("  Got:      %s\n", result ? result : "(null)");
+    } else {
+        printf("PASS: test_part2_example\n");
+    }
+    
+    free(input);
+    free(expected);
+    if (result) free(result);
+    return passed ? 1 : 0;
+}
+
+#ifdef TEST_MODE
+int main() {
+    int passed = 0;
+    int total = 0;
+    
+    total++;
+    passed += test_part1_example();
+    
+    total++;
+    passed += test_part2_example();
+    
+    printf("\nTests: %d/%d passed\n", passed, total);
+    return (passed == total) ? 0 : 1;
+}
+#endif
+"@
             ".gitignore" = @"
 *.o
 *.exe
@@ -808,7 +930,7 @@ advent-of-code
 test-runner
 "@
         }
-        DirectoryStructure = @("src/days", "tests/test_data/Day01")
+        DirectoryStructure = @("src/days", "tests", "tests/test_data/Day01")
     }
     
     cpp = @{
@@ -944,6 +1066,101 @@ std::string solve_part2_day01(const std::string& input);
 
 #endif
 "@
+            "tests/day01_test.cpp" = @"
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <sstream>
+#include "../src/days/day01.h"
+
+std::string read_file(const std::string& path) {
+    std::ifstream file(path);
+    if (!file.is_open()) {
+        return "";
+    }
+    
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    std::string content = buffer.str();
+    
+    // Remove trailing whitespace
+    while (!content.empty() && (content.back() == '\n' || content.back() == '\r' || content.back() == ' ')) {
+        content.pop_back();
+    }
+    
+    return content;
+}
+
+bool test_part1_example() {
+    std::string input = read_file("../Inputs/Day01/example.txt");
+    if (input.empty()) {
+        std::cout << "SKIP: test_part1_example - input file not found" << std::endl;
+        return true; // Skip, don't fail
+    }
+    
+    std::string expected = read_file("test_data/Day01/part1.example.expected.txt");
+    if (expected.empty()) {
+        std::cout << "SKIP: test_part1_example - expected file not found" << std::endl;
+        return true; // Skip, don't fail
+    }
+    
+    std::string result = solve_part1_day01(input);
+    bool passed = (result == expected);
+    
+    if (!passed) {
+        std::cout << "FAIL: test_part1_example" << std::endl;
+        std::cout << "  Expected: " << expected << std::endl;
+        std::cout << "  Got:      " << result << std::endl;
+    } else {
+        std::cout << "PASS: test_part1_example" << std::endl;
+    }
+    
+    return passed;
+}
+
+bool test_part2_example() {
+    std::string input = read_file("../Inputs/Day01/example.txt");
+    if (input.empty()) {
+        std::cout << "SKIP: test_part2_example - input file not found" << std::endl;
+        return true; // Skip, don't fail
+    }
+    
+    std::string expected = read_file("test_data/Day01/part2.example.expected.txt");
+    if (expected.empty()) {
+        std::cout << "SKIP: test_part2_example - expected file not found" << std::endl;
+        return true; // Skip, don't fail
+    }
+    
+    std::string result = solve_part2_day01(input);
+    bool passed = (result == expected);
+    
+    if (!passed) {
+        std::cout << "FAIL: test_part2_example" << std::endl;
+        std::cout << "  Expected: " << expected << std::endl;
+        std::cout << "  Got:      " << result << std::endl;
+    } else {
+        std::cout << "PASS: test_part2_example" << std::endl;
+    }
+    
+    return passed;
+}
+
+#ifdef TEST_MODE
+int main() {
+    int passed = 0;
+    int total = 0;
+    
+    total++;
+    if (test_part1_example()) passed++;
+    
+    total++;
+    if (test_part2_example()) passed++;
+    
+    std::cout << std::endl << "Tests: " << passed << "/" << total << " passed" << std::endl;
+    return (passed == total) ? 0 : 1;
+}
+#endif
+"@
             ".gitignore" = @"
 *.o
 *.exe
@@ -951,7 +1168,7 @@ advent-of-code
 test-runner
 "@
         }
-        DirectoryStructure = @("src/days", "tests/test_data/Day01")
+        DirectoryStructure = @("src/days", "tests", "tests/test_data/Day01")
     }
     
     java = @{
